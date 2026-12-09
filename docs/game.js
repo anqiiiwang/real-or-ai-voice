@@ -24,6 +24,10 @@ document.addEventListener("DOMContentLoaded", function () {
     #game .g-truth { font-size: 19px; font-weight: 700; }
     #game .g-truth.ok::after { content: "  ✓ you got it"; color: #1f7a3a; font-size: 15px; }
     #game .g-truth.bad::after { content: "  ✗ wrong"; color: #b3261e; font-size: 15px; }
+    #game .g-truth.idk::after { content: "  🤷 you weren't sure"; color: #555; font-size: 15px; }
+    #game .g-pick-idk { justify-content: center; margin-top: 8px; }
+    #game .g-pick-idk button.g-idk { flex: 0 1 50%; border: 2px dashed #888; color: #444; font-weight: 400; }
+    #game .g-pick-idk button.g-idk.on { background: #555; border-style: solid; color: #fff; }
     #game .g-muted { color: #555; } #game b.ok { color: #1f7a3a; } #game b.bad { color: #b3261e; }
     #game .g-actions { text-align: center; margin: 22px 0 6px; }
     #game .g-check { font: inherit; font-size: 21px; padding: 9px 38px; border: 0; border-radius: 10px; background: #1a4fa0; color: #fff; cursor: pointer; }
@@ -77,30 +81,34 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("#game audio").forEach(a => a.pause());
     if (!clips.length) { stage.innerHTML = "<p class='note'>No clips yet.</p>"; return; }
     if (i >= clips.length) return final();
-    const c = clips[i], v = votes[i], done = v !== null, right = done && v === c.ai;
+    const c = clips[i], v = votes[i], done = v !== null, idk = v === "idk", right = done && v === c.ai;
     let ans = "";
     if (done) {
       const dc = c.sn > c.tn, da = c.sa > c.ta;
       ans = `<div class="g-ans">
-        <div class="g-truth ${right ? "ok" : "bad"}">It's ${c.ai ? "AI" : "a real singer"}</div>
+        <div class="g-truth ${idk ? "idk" : right ? "ok" : "bad"}">It's ${c.ai ? "AI" : "a real singer"}</div>
         <div class="g-muted">${c.type === "dry" ? "Studio recording of the voice only, not edited" : c.title}</div>
         ${c.type === "song" ? `<div class="g-muted" style="margin:6px 0">What the detector hears (vocals separated with Demucs):
           <audio controls preload="none" src="${c.vocals}"></audio></div>` : ""}
         <div style="margin-top:6px">Detector trained on clean audio: <b class="${dc === c.ai ? "ok" : "bad"}">${name(dc)}</b> (score ${c.sn.toFixed(2)})<br>
-        Detector trained with edits: <b class="${da === c.ai ? "ok" : "bad"}">${name(da)}</b> (score ${c.sa.toFixed(2)})</div></div>`;
+        Detector trained with edits: <b class="${da === c.ai ? "ok" : "bad"}">${name(da)}</b> (score ${c.sa.toFixed(2)})</div>
+        ${idk ? `<div class="g-muted" style="margin-top:6px">You weren't sure, and that's fair. The detector never says "I don't know": it always picks a side, even when it's wrong.</div>` : ""}</div>`;
     }
     stage.innerHTML = `
-      <div class="g-clip g-one ${done ? (right ? "ok" : "bad") : ""}">
+      <div class="g-clip g-one ${done && !idk ? (right ? "ok" : "bad") : ""}">
         <div class="g-head"><span class="g-num">Voice ${i + 1} of ${clips.length}</span>
           <span class="g-kind">${c.type === "song" ? "with music" : "voice only"}</span></div>
         <audio controls preload="auto" src="${c.audio}"></audio>
         <div class="g-pick">
           <button data-ai="0" class="${v === false ? "on" : ""}" ${done ? "disabled" : ""}>Human</button>
           <button data-ai="1" class="${v === true ? "on" : ""}" ${done ? "disabled" : ""}>AI</button>
+        </div>
+        <div class="g-pick g-pick-idk">
+          <button data-ai="idk" class="g-idk ${idk ? "on" : ""}" ${done ? "disabled" : ""}>No idea 🤷</button>
         </div>${ans}</div>
       <div class="g-actions">${done
         ? `<button class="g-check" id="g-next">${i === clips.length - 1 ? "See score" : "Next →"}</button>` : ""}</div>`;
-    stage.querySelectorAll(".g-pick button").forEach(b => b.onclick = () => { votes[i] = b.dataset.ai === "1"; render(); });
+    stage.querySelectorAll(".g-pick button").forEach(b => b.onclick = () => { votes[i] = b.dataset.ai === "idk" ? "idk" : b.dataset.ai === "1"; render(); });
     const nx = document.getElementById("g-next");
     if (nx) nx.onclick = () => { i++; render(); };
   }
@@ -109,7 +117,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const n = clips.length, ok = f => clips.filter(f).length;
     stage.innerHTML = `<div class="table-wrap"><table class="g-score">
       <thead><tr><th>You</th><th>Detector, trained on clean audio</th><th>Detector, trained with edits</th></tr></thead>
-      <tbody><tr><td>${ok((c, k) => votes[k] === c.ai)}/${n}</td><td>${ok(c => (c.sn > c.tn) === c.ai)}/${n}</td>
+      <tbody><tr><td>${ok((c, k) => votes[k] === c.ai)}/${n}${votes.filter(v => v === "idk").length
+        ? `<div style="font-size:15px;font-weight:400;color:#555">${votes.filter(v => v === "idk").length} × not sure</div>` : ""}</td><td>${ok(c => (c.sn > c.tn) === c.ai)}/${n}</td>
       <td>${ok(c => (c.sa > c.ta) === c.ai)}/${n}</td></tr></tbody></table></div>
       ${songs.length ? `<p class="note">Songs with music are separated with Demucs before detection. Separation is itself a processing
       step, and our results show the detectors react to processing traces. These are single examples, not an evaluation.</p>` : ""}
