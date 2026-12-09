@@ -12,3 +12,7 @@ results/*.npz
 
 .DS_Store
 *.docx
+score_song.py
+docs/pre.html
+docs/live/
+docs/data/live.js
