@@ -30,7 +30,15 @@ document.addEventListener("DOMContentLoaded", function () {
     #game .g-check:disabled { opacity: .35; cursor: default; }
     #game .g-reset { font: inherit; font-size: 16px; background: none; border: 0; color: #1a4fa0; text-decoration: underline; cursor: pointer; margin-left: 12px; }
     #game .g-score td { font-size: 26px; font-weight: 700; text-align: center; } #game .g-score th { text-align: center; }
-    #game .g-one { max-width: 560px; margin: 16px auto 0; }`;
+    #game { background: #f6f7fa; border: 1px solid #d9d9d9; border-radius: 16px; padding: 28px 34px 30px; margin-top: 22px; }
+    #game .g-title { text-align: center; font-size: 40px; margin: 0 0 12px; }
+    #game .g-intro { font-size: 20px; text-align: center; max-width: 720px; margin: 0 auto 10px; }
+    #game .g-small { font-size: 16px; color: #555; }
+    #game .g-one { max-width: 720px; margin: 18px auto 0; background: #fff; padding: 22px 26px; }
+    #game .g-num { font-size: 26px; } #game .g-kind { font-size: 17px; }
+    #game audio { height: 44px; }
+    #game .g-pick button { font-size: 24px; padding: 12px 0; }
+    #game .g-ans { font-size: 18px; } #game .g-truth { font-size: 24px; }`;
   document.head.appendChild(css);
 
   const D = window.DEMO, LIVE = window.LIVE || [];
@@ -44,8 +52,11 @@ document.addEventListener("DOMContentLoaded", function () {
     sn: s.score_none, tn: s.thr_none, sa: s.score_aug, ta: s.thr_aug }));
   const songs = mine.filter(c => c.type === "song").slice(0, 2);
   const myDry = mine.filter(c => c.type === "mydry").slice(0, 2);
-  // voice-only slots: your own a cappella clips if you added them, otherwise the dataset clips
-  const dryUsed = myDry.length ? myDry : dry;
+  // voice-only slots: your own a cappella clips first, then fill up to 2 with dataset clips
+  // (preferring the opposite label, so there is one real and one AI voice when possible)
+  const dryUsed = myDry.slice();
+  dry.slice().sort((x, y) => (myDry.some(m => m.ai === x.ai) ? 1 : 0) - (myDry.some(m => m.ai === y.ai) ? 1 : 0))
+     .forEach(d => { if (dryUsed.length < 2) dryUsed.push(d); });
   const clips = [songs[0], songs[1], dryUsed[0], dryUsed[1]].filter(Boolean);
   const votes = clips.map(() => null);
   let checked = false;
@@ -53,12 +64,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
   let i = 0;                         // current clip; clips.length = final score
   box.innerHTML = `
-    <h2>Can you tell?</h2>
-    <p>${songs.length
+    <h2 class="g-title">Can you tell? A listening game</h2>
+    <p class="g-intro">You will hear ${["", "one", "two", "three", "four"][clips.length]} short clips of Mandarin singing. Some are sung by real singers,
+      others by AI voices (AI covers). For each clip, vote <b>Human</b> or <b>AI</b>. Then you see the answer, and what our
+      AI-voice detector said about the same clip. At the end, compare your score with the detector's.</p>
+    <p class="g-intro g-small">${songs.length
       ? `${["", "", "Two", "Three", "Four"][clips.length]} voices: ${dryUsed.length} ${dryUsed.length === 1 ? "is a voice" : "are voices"} without music,
          ${songs.length} ${songs.length === 1 ? "is a song" : "are songs"} with accompaniment.`
       : "Two studio vocals without music (the songs with accompaniment are only played in the live demo, for copyright reasons)."}
-      For each one, decide whether the singer is a real person or AI.</p>
+</p>
     <div id="g-stage"></div>`;
   const stage = document.getElementById("g-stage");
 

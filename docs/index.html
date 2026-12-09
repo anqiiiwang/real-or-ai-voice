@@ -21,9 +21,9 @@
   }
   main, header.hero { max-width: 880px; margin: 0 auto; padding: 0 24px; }
   main { padding-bottom: 60px; }
-  header.hero { padding-top: 64px; padding-bottom: 8px; text-align: center; }
+  header.hero { padding-top: 34px; padding-bottom: 0; text-align: center; }
   .eyebrow { font-size: 16px; color: var(--ink-2); margin: 0 0 18px; font-style: italic; }
-  h1 { font-weight: 700; font-size: clamp(32px, 5.2vw, 50px); line-height: 1.15; margin: 0 0 22px; }
+  h1 { font-weight: 700; font-size: clamp(26px, 3.6vw, 36px); line-height: 1.2; margin: 0 0 10px; }
   .byline { font-weight: 700; font-size: 20px; margin: 0 0 6px; }
   .byline strong { font-weight: 700; }
   .affil { color: var(--ink-2); margin: 0 0 16px; }
@@ -31,8 +31,6 @@
   .links a::before { content: "["; color: var(--ink-2); }
   .links a::after { content: "]"; color: var(--ink-2); }
   header.hero p { text-align: center; }
-  .tldr { margin: 34px 0 0; text-align: justify; }
-  .tldr b { display: block; text-align: center; font-size: 22px; margin-bottom: 8px; }
   nav.toc { display: none; }
   section { padding-top: 34px; }
   h2 { font-weight: 700; font-size: 32px; margin: 0 0 14px; scroll-margin-top: 20px; }
@@ -122,27 +120,33 @@
 <header class="hero">
   <p class="eyebrow">Audio Processing and Indexing · Leiden University · 2026</p>
   <h1>Real Voice or AI Voice? Robust Detection of AI-Sung Chinese Songs</h1>
-  <p class="byline">Anqi Wang</p>
-  <p class="affil">Leiden University</p>
+  <p class="byline">Anqi Wang <span class="affil" style="font-weight:400">· Leiden University</span></p>
   <div class="links">
     <a href="https://github.com/anqiiiwang/real-or-ai-voice">Code</a>
-    <a href="#game">Can you tell?</a>
+    <a href="#summary">Summary</a>
+    <a href="#rq">Research questions</a>
     <a href="#results">Results</a>
     <a href="#findings-sec">Findings</a>
   </div>
-  <div class="tldr">
-    <b>Summary</b>
-    Singing-voice deepfake detectors are usually benchmarked on clean audio. Yet it remains unclear whether they hold up under everyday edits like pitch shifting or adding reverb.
-    We tested wav2vec2-, WavLM-, and MERT-based detectors on Mandarin singing from CtrSVDD after applying pitch shifts, tempo changes, noise, and reverb.
-    As it turns out, none of the detectors held up well, as every edit degraded accuracy. For example, WavLM performed best on clean audio, but a single-semitone pitch shift caused it 
-    to flag nearly all real singers as AI. Even shifting the pitch up and right back down triggered the same failure, suggesting the models are latching onto processing artifacts 
-    rather than actual deepfake cues. Including edited clips in training largely fixed this, whereas using a more complex classifier barely helped.
-  </div>
+
 </header>
 
 
 
 <main>
+<section id="game"></section>
+<script src="data/live.js"></script>
+<script src="game.js"></script>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Singing-voice deepfake detectors are usually benchmarked on clean audio. Yet it remains unclear whether they hold up under everyday edits like pitch shifting or adding reverb.
+    We tested wav2vec2-, WavLM-, and MERT-based detectors on Mandarin singing from CtrSVDD after applying pitch shifts, tempo changes, noise, and reverb.
+    As it turns out, none of the detectors held up well, as every edit degraded accuracy. For example, WavLM performed best on clean audio, but a single-semitone pitch shift caused it 
+    to flag nearly all real singers as AI. Even shifting the pitch up and right back down triggered the same failure, suggesting the models are latching onto processing artifacts 
+    rather than actual deepfake cues. Including edited clips in training largely fixed this, whereas using a more complex classifier barely helped.</p>
+</section>
+
 <section id="rq">
   <h2>Research questions</h2>
   <ul class="clean">
@@ -153,9 +157,7 @@
     </ul>
 </section>
 
-<section id="game"></section>
-<script src="data/live.js"></script>
-<script src="game.js"></script>
+
 
 <section id="results">
   <h2>Results</h2>
