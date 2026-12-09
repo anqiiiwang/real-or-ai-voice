@@ -105,6 +105,14 @@
   .refs li { margin-bottom: 8px; font-size: 16px; }
   footer { max-width: 880px; margin: 0 auto; padding: 24px 24px 50px; color: var(--ink-2); font-size: 15px; border-top: 1px solid var(--border); text-align: center; }
   .note { font-size: 16px; color: var(--ink-2); font-style: italic; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0 26px; }
+  .kpi { border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; text-align: center; }
+  .kpi .num { font-size: 42px; font-weight: 700; line-height: 1.1; }
+  .kpi .lbl { font-size: 16px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; }
+  #augchart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  #augchart text { fill: var(--ink-2); font-size: 13px; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
+  #augchart .ylab { fill: var(--ink); font-size: 14px; }
+  @media (max-width: 700px) { .kpis { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -155,6 +163,13 @@
   <p>We use the Mandarin part of <strong>CtrSVDD</strong> [3], the dataset of the controlled track of the SVDD 2024
   challenge [4]. Real vocals come from M4Singer and Opencpop. AI vocals are re-synthesised from the
   same songs with several singing-voice synthesis and conversion systems.</p>
+  <p>All clips are <strong>dry vocals</strong>: studio recordings of the voice only, with no accompaniment, at 16 kHz.
+  This is why they sound a bit flat compared with a finished song.</p>
+  <p><strong>Why not SingFake?</strong> SingFake [2] collects real songs from video platforms, which is closer to the real world,
+  but it is released as a list of links: the audio has to be downloaded and separated from the music, many links no longer work,
+  and the songs have already gone through unknown mixing and processing. We want to add <em>one edit at a time</em> and measure
+  its effect, so we need clean, unprocessed vocals to start from. CtrSVDD gives exactly that, and it can be downloaded directly.
+  The price is that our setting is more controlled than real songs (see Limitations).</p>
   <div class="grid3">
     <div class="stat"><div class="num">11</div><div class="lbl">Mandarin singers (10 M4Singer + 1 Opencpop)</div></div>
     <div class="stat"><div class="num">14,581</div><div class="lbl">real (bona fide) clips</div></div>
@@ -215,6 +230,12 @@
   <p>We report the <strong>equal error rate (EER)</strong>, the standard metric in deepfake detection (lower is better, and 0.5 means guessing).
   We also report how often real and AI clips are classified correctly.</p>
 
+  <div class="kpis">
+    <div class="kpi"><div class="num">99%</div><div class="lbl">of real singers called AI by WavLM after a pitch shift of just +1 semitone</div></div>
+    <div class="kpi"><div class="num">0.35 → 0.41</div><div class="lbl">EER when the pitch is shifted up and back down again: undoing the edit makes it worse</div></div>
+    <div class="kpi"><div class="num">½</div><div class="lbl">training with edited clips roughly halves WavLM's error under pitch and tempo changes</div></div>
+  </div>
+
   <div class="card">
     <div class="chart-head">
       <div>
@@ -225,6 +246,18 @@
     </div>
     <div class="tabs toggle" id="headtabs" role="group" aria-label="Detection head" style="margin-bottom:12px"></div>
     <div id="chart"></div>
+  </div>
+
+  <div class="card" style="margin-top:34px">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">Training with edits: before and after</div>
+        <div class="small muted">EER on unseen singers, mean over 5 folds, whiskers = ±1 std · the edits used in training are never used in testing</div>
+      </div>
+      <div class="legend" id="auglegend"></div>
+    </div>
+    <div class="tabs toggle" id="augchart-tabs" role="group" aria-label="Model" style="margin-bottom:12px"></div>
+    <div id="augchart"></div>
   </div>
 
   <h3>Full numbers</h3>
@@ -464,6 +497,44 @@ python make_site_data.py                             # update this page</code></
     augTabs.querySelectorAll("button").forEach((b, i) => b.onclick = () => drawAug(i));
     drawAug(AUG.findIndex(m => m.model === "WavLM-Large") >= 0 ? AUG.findIndex(m => m.model === "WavLM-Large") : 0);
   } else { augTabs.style.display = "none"; augEl.outerHTML = '<p class="note">Coming soon.</p>'; }
+
+  // ---------- augmentation before/after chart
+  const AC = { before: "#a3a3a3", after: css.getPropertyValue("--accent").trim() };
+  const acTabs = document.getElementById("augchart-tabs"), acEl = document.getElementById("augchart");
+  document.getElementById("auglegend").innerHTML =
+    `<span><i style="background:${AC.before}"></i>Trained on clean audio</span><span><i style="background:${AC.after}"></i>Trained with edits</span>`;
+  function drawAugChart(mi) {
+    const m = AUG[mi], rows = m.rows.filter(r => r.none && r.all);
+    const bh = 11, gap = 2, pad = 12, groupH = 2 * bh + gap + pad;
+    const W = 780, L = 112, Rm = 44, T = 8, B = 30, H = T + rows.length * groupH + B;
+    const x = v => L + (Math.min(Math.max(v, 0), 0.5) / 0.5) * (W - L - Rm);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="EER before and after training with edits">`;
+    for (const t of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) {
+      s += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}" stroke="var(--grid)" ${t === 0.5 ? 'stroke-dasharray="4 4"' : ""}/>`;
+      s += `<text x="${x(t)}" y="${H - B + 18}" text-anchor="middle">${t.toFixed(1)}</text>`;
+    }
+    s += `<text x="${W - Rm}" y="${H - 1}" text-anchor="end">EER</text>`;
+    rows.forEach((r, gi) => {
+      const y0 = T + gi * groupH + pad / 2;
+      s += `<text class="ylab" x="${L - 10}" y="${y0 + bh + 4}" text-anchor="end" ${r.edit === "clean" ? 'font-weight="600"' : ""}>${label(r.edit)}</text>`;
+      [["none", AC.before], ["all", AC.after]].forEach(([k, col], j) => {
+        const [mean, sd] = r[k], y = y0 + j * (bh + gap), w = Math.max(1, x(mean) - L), rad = Math.min(4, bh / 2);
+        s += `<path d="M${L},${y} h${w - rad} a${rad},${rad} 0 0 1 ${rad},${rad} v${bh - 2 * rad} a${rad},${rad} 0 0 1 -${rad},${rad} h-${w - rad} z" fill="${col}"/>`;
+        if (sd) { const a = x(mean - sd), b = x(mean + sd), cy = y + bh / 2;
+          s += `<line x1="${a}" x2="${b}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="1.2" opacity=".7"/><line x1="${b}" x2="${b}" y1="${cy - 3}" y2="${cy + 3}" stroke="var(--ink)" stroke-width="1.2" opacity=".7"/>`; }
+        s += `<text x="${x(mean + (sd || 0)) + 5}" y="${y + bh / 2 + 4}">${mean.toFixed(2)}</text>`;
+      });
+    });
+    s += `<line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--axis)"/></svg>`;
+    acEl.innerHTML = s;
+    acTabs.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === mi));
+  }
+  if (AUG.length) {
+    acTabs.innerHTML = AUG.map(m => `<button type="button">${m.model}</button>`).join("");
+    acTabs.querySelectorAll("button").forEach((b, i) => b.onclick = () => drawAugChart(i));
+    const w = AUG.findIndex(m => m.model === "WavLM-Large");
+    drawAugChart(w >= 0 ? w : 0);
+  } else acEl.closest(".card").style.display = "none";
 
 
   // ---------- audio demo (docs/data/demo.js, written by make_demo.py)
