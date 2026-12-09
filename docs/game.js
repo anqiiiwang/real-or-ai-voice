@@ -65,14 +65,11 @@ document.addEventListener("DOMContentLoaded", function () {
   let i = 0;                         // current clip; clips.length = final score
   box.innerHTML = `
     <h2 class="g-title">Can you tell? A listening game</h2>
-    <p class="g-intro">You will hear ${["", "one", "two", "three", "four"][clips.length]} short clips of Mandarin singing. Some are sung by real singers,
-      others by AI voices (AI covers). For each clip, vote <b>Human</b> or <b>AI</b>. Then you see the answer, and what our
-      AI-voice detector said about the same clip. At the end, compare your score with the detector's.</p>
-    <p class="g-intro g-small">${songs.length
-      ? `${["", "", "Two", "Three", "Four"][clips.length]} voices: ${dryUsed.length} ${dryUsed.length === 1 ? "is a voice" : "are voices"} without music,
-         ${songs.length} ${songs.length === 1 ? "is a song" : "are songs"} with accompaniment.`
-      : "Two studio vocals without music (the songs with accompaniment are only played in the live demo, for copyright reasons)."}
-</p>
+    <p class="g-intro">Think you can tell a real singer from an AI? Here are ${["", "one", "two", "three", "four"][clips.length]}
+      short clips of Mandarin singing: some are real people, some are AI covers. Trust your ears, pick <b>Human</b> or <b>AI</b>,
+      and we'll reveal the answer, along with what our AI detector guessed. Let's see who wins: you or the machine!</p>
+    <p class="g-intro g-small">${songs.length ? "Two clips come with music, two are voice only." :
+      "Two voice-only clips (the songs with music are only played in the live demo)."}</p>
     <div id="g-stage"></div>`;
   const stage = document.getElementById("g-stage");
 
