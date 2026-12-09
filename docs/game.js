@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", function () {
     #game .g-check:disabled { opacity: .35; cursor: default; }
     #game .g-reset { font: inherit; font-size: 16px; background: none; border: 0; color: #1a4fa0; text-decoration: underline; cursor: pointer; margin-left: 12px; }
     #game .g-score td { font-size: 26px; font-weight: 700; text-align: center; } #game .g-score th { text-align: center; }
-    @media (max-width: 700px) { #game .g-grid { grid-template-columns: 1fr; } }`;
+    #game .g-one { max-width: 560px; margin: 16px auto 0; }`;
   document.head.appendChild(css);
 
   const D = window.DEMO, LIVE = window.LIVE || [];
@@ -39,64 +39,71 @@ document.addEventListener("DOMContentLoaded", function () {
     const c = D.clips.find(c => c.kind === kind), r = c && c.rows.find(r => r.label === label);
     if (r) dry.push({ type: "dry", ai: kind === "ai", audio: r.file, sn: r.score_none, tn: D.thr_none, sa: r.score_aug, ta: D.thr_aug });
   });
-  const songs = LIVE.slice(0, 2).map(s => ({ type: "song", ai: s.ai, audio: s.mix, vocals: s.vocals, title: s.title,
+  // your own clips (score_song.py): songs with music first, then voice-only clips (--dry)
+  const mine = LIVE.map(s => ({ type: s.dry ? "mydry" : "song", ai: s.ai, audio: s.mix, vocals: s.vocals, title: s.title,
     sn: s.score_none, tn: s.thr_none, sa: s.score_aug, ta: s.thr_aug }));
-  const clips = [dry[0], songs[0], dry[1], songs[1]].filter(Boolean);
+  const songs = mine.filter(c => c.type === "song").slice(0, 2);
+  const myDry = mine.filter(c => c.type === "mydry").slice(0, 2);
+  // voice-only slots: your own a cappella clips if you added them, otherwise the dataset clips
+  const dryUsed = myDry.length ? myDry : dry;
+  const clips = [songs[0], songs[1], dryUsed[0], dryUsed[1]].filter(Boolean);
   const votes = clips.map(() => null);
   let checked = false;
   const name = ai => ai ? "AI" : "Human";
 
+  let i = 0;                         // current clip; clips.length = final score
   box.innerHTML = `
     <h2>Can you tell?</h2>
     <p>${songs.length
-      ? "Four voices: two are studio vocals without music, two are songs with accompaniment."
+      ? `${["", "", "Two", "Three", "Four"][clips.length]} voices: ${dryUsed.length} ${dryUsed.length === 1 ? "is a voice" : "are voices"} without music,
+         ${songs.length} ${songs.length === 1 ? "is a song" : "are songs"} with accompaniment.`
       : "Two studio vocals without music (the songs with accompaniment are only played in the live demo, for copyright reasons)."}
-      For each one, decide whether the singer is a real person or AI, then check your answers and see what our detector says.</p>
-    <div class="g-grid" id="g-grid"></div>
-    <div class="g-actions"><button class="g-check" id="g-check" disabled>Check answers</button>
-      <button class="g-reset" id="g-reset">Start over</button></div>
-    <div id="g-score"></div>`;
-
-  const grid = document.getElementById("g-grid"), check = document.getElementById("g-check");
+      For each one, decide whether the singer is a real person or AI.</p>
+    <div id="g-stage"></div>`;
+  const stage = document.getElementById("g-stage");
 
   function render() {
-    grid.innerHTML = clips.map((c, k) => {
-      const v = votes[k], right = v !== null && v === c.ai;
-      let ans = "";
-      if (checked) {
-        const dc = c.sn > c.tn, da = c.sa > c.ta;
-        ans = `<div class="g-ans">
-          <div class="g-truth ${right ? "ok" : "bad"}">It's ${c.ai ? "AI" : "a real singer"}</div>
-          <div class="g-muted">${c.type === "song" ? c.title : "Studio recording of the voice only, not edited"}</div>
-          ${c.type === "song" ? `<div class="g-muted" style="margin:6px 0">What the detector hears (vocals separated with Demucs):
-            <audio controls preload="none" src="${c.vocals}"></audio></div>` : ""}
-          <div style="margin-top:6px">Detector trained on clean audio: <b class="${dc === c.ai ? "ok" : "bad"}">${name(dc)}</b> (score ${c.sn.toFixed(2)})<br>
-          Detector trained with edits: <b class="${da === c.ai ? "ok" : "bad"}">${name(da)}</b> (score ${c.sa.toFixed(2)})</div></div>`;
-      }
-      return `<div class="g-clip ${checked ? (right ? "ok" : "bad") : ""}">
-        <div class="g-head"><span class="g-num">Voice ${k + 1}</span><span class="g-kind">${c.type === "song" ? "with music" : "voice only"}</span></div>
+    document.querySelectorAll("#game audio").forEach(a => a.pause());
+    if (!clips.length) { stage.innerHTML = "<p class='note'>No clips yet.</p>"; return; }
+    if (i >= clips.length) return final();
+    const c = clips[i], v = votes[i], done = v !== null, right = done && v === c.ai;
+    let ans = "";
+    if (done) {
+      const dc = c.sn > c.tn, da = c.sa > c.ta;
+      ans = `<div class="g-ans">
+        <div class="g-truth ${right ? "ok" : "bad"}">It's ${c.ai ? "AI" : "a real singer"}</div>
+        <div class="g-muted">${c.type === "dry" ? "Studio recording of the voice only, not edited" : c.title}</div>
+        ${c.type === "song" ? `<div class="g-muted" style="margin:6px 0">What the detector hears (vocals separated with Demucs):
+          <audio controls preload="none" src="${c.vocals}"></audio></div>` : ""}
+        <div style="margin-top:6px">Detector trained on clean audio: <b class="${dc === c.ai ? "ok" : "bad"}">${name(dc)}</b> (score ${c.sn.toFixed(2)})<br>
+        Detector trained with edits: <b class="${da === c.ai ? "ok" : "bad"}">${name(da)}</b> (score ${c.sa.toFixed(2)})</div></div>`;
+    }
+    stage.innerHTML = `
+      <div class="g-clip g-one ${done ? (right ? "ok" : "bad") : ""}">
+        <div class="g-head"><span class="g-num">Voice ${i + 1} of ${clips.length}</span>
+          <span class="g-kind">${c.type === "song" ? "with music" : "voice only"}</span></div>
         <audio controls preload="auto" src="${c.audio}"></audio>
         <div class="g-pick">
-          <button data-k="${k}" data-ai="0" class="${v === false ? "on" : ""}" ${checked ? "disabled" : ""}>Human</button>
-          <button data-k="${k}" data-ai="1" class="${v === true ? "on" : ""}" ${checked ? "disabled" : ""}>AI</button>
-        </div>${ans}</div>`;
-    }).join("");
-    grid.querySelectorAll(".g-pick button").forEach(b => b.onclick = () => { votes[+b.dataset.k] = b.dataset.ai === "1"; render(); });
-    grid.querySelectorAll("audio").forEach(a => a.addEventListener("play", () =>
-      document.querySelectorAll("audio").forEach(o => { if (o !== a) o.pause(); })));
-    check.disabled = checked || votes.some(v => v === null) || !clips.length;
+          <button data-ai="0" class="${v === false ? "on" : ""}" ${done ? "disabled" : ""}>Human</button>
+          <button data-ai="1" class="${v === true ? "on" : ""}" ${done ? "disabled" : ""}>AI</button>
+        </div>${ans}</div>
+      <div class="g-actions">${done
+        ? `<button class="g-check" id="g-next">${i === clips.length - 1 ? "See score" : "Next →"}</button>` : ""}</div>`;
+    stage.querySelectorAll(".g-pick button").forEach(b => b.onclick = () => { votes[i] = b.dataset.ai === "1"; render(); });
+    const nx = document.getElementById("g-next");
+    if (nx) nx.onclick = () => { i++; render(); };
+  }
 
-    const sc = document.getElementById("g-score");
-    if (!checked) { sc.innerHTML = ""; return; }
+  function final() {
     const n = clips.length, ok = f => clips.filter(f).length;
-    sc.innerHTML = `<div class="table-wrap"><table class="g-score">
+    stage.innerHTML = `<div class="table-wrap"><table class="g-score">
       <thead><tr><th>You</th><th>Detector, trained on clean audio</th><th>Detector, trained with edits</th></tr></thead>
       <tbody><tr><td>${ok((c, k) => votes[k] === c.ai)}/${n}</td><td>${ok(c => (c.sn > c.tn) === c.ai)}/${n}</td>
       <td>${ok(c => (c.sa > c.ta) === c.ai)}/${n}</td></tr></tbody></table></div>
       ${songs.length ? `<p class="note">Songs with music are separated with Demucs before detection. Separation is itself a processing
-      step, and our results show the detectors react to processing traces. These are single examples, not an evaluation.</p>` : ""}`;
+      step, and our results show the detectors react to processing traces. These are single examples, not an evaluation.</p>` : ""}
+      <div class="g-actions"><button class="g-reset" id="g-reset">Play again</button></div>`;
+    document.getElementById("g-reset").onclick = () => { votes.fill(null); i = 0; render(); };
   }
-  check.onclick = () => { checked = true; render(); };
-  document.getElementById("g-reset").onclick = () => { votes.fill(null); checked = false; render(); };
   render();
 });
