@@ -16,3 +16,5 @@ score_song.py
 docs/pre.html
 docs/live/
 docs/data/live.js
+*.mp4
+*.wav
