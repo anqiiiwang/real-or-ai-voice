@@ -17,7 +17,7 @@
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--page); color: var(--ink);
-    font: 19px/1.6 "Times New Roman", Times, Georgia, "Songti SC", serif;
+    font: 18px/1.6 "Times New Roman", Times, Georgia, "Songti SC", serif;
   }
   main, header.hero { max-width: 880px; margin: 0 auto; padding: 0 24px; }
   main { padding-bottom: 60px; }
@@ -31,6 +31,8 @@
   .links a::before { content: "["; color: var(--ink-2); }
   .links a::after { content: "]"; color: var(--ink-2); }
   header.hero p { text-align: center; }
+  .tldr { margin: 34px 0 0; text-align: justify; }
+  .tldr b { display: block; text-align: center; font-size: 22px; margin-bottom: 8px; }
   nav.toc { display: none; }
   section { padding-top: 34px; }
   h2 { font-weight: 700; font-size: 32px; margin: 0 0 14px; scroll-margin-top: 20px; }
@@ -103,16 +105,6 @@
   .refs li { margin-bottom: 8px; font-size: 16px; }
   footer { max-width: 880px; margin: 0 auto; padding: 24px 24px 50px; color: var(--ink-2); font-size: 15px; border-top: 1px solid var(--border); text-align: center; }
   .note { font-size: 16px; color: var(--ink-2); font-style: italic; }
-  #rq ul.clean li { font-size: 20px; margin-bottom: 10px; }
-  #findings li { margin-bottom: 12px; }
-  #chart text { font-size: 13px; } #chart .ylab { font-size: 14px; }
-  details { border-top: 1px solid var(--border); }
-  details:last-of-type { border-bottom: 1px solid var(--border); }
-  details summary { cursor: pointer; padding: 12px 4px; font-size: 22px; font-weight: 700; list-style: none; }
-  details summary::-webkit-details-marker { display: none; }
-  details summary::before { content: "▸"; display: inline-block; width: 22px; color: var(--ink-2); transition: transform .15s; }
-  details[open] summary::before { transform: rotate(90deg); }
-  .det-body { padding: 0 4px 18px; }
 </style>
 </head>
 <body>
@@ -123,15 +115,17 @@
   <p class="byline">Anqi Wang <span class="affil" style="font-weight:400">· Leiden University</span></p>
   <div class="links">
     <a href="https://github.com/anqiiiwang/real-or-ai-voice">Code</a>
-    <a href="#summary">Summary</a>
-    <a href="#rq">Research questions</a>
     <a href="#results">Results</a>
-    <a href="#findings-sec">Findings</a>
+    <a href="#demo">Audio demo</a>
   </div>
 
 </header>
 
-
+<nav class="toc"><div>
+  <a href="#rq">Research questions</a><a href="#data">Data</a><a href="#method">Method</a>
+  <a href="#setup">Experiments</a><a href="#results">Results</a><a href="#demo">Demo</a>
+  <a href="#limitations">Limitations</a><a href="#references">References</a><a href="#reproduce">Reproduce</a>
+</div></nav>
 
 <main>
 <section id="game"></section>
@@ -146,7 +140,6 @@
     to flag nearly all real singers as AI. Even shifting the pitch up and right back down triggered the same failure, suggesting the models are latching onto processing artifacts 
     rather than actual deepfake cues. Including edited clips in training largely fixed this, whereas using a more complex classifier barely helped.</p>
 </section>
-
 <section id="rq">
   <h2>Research questions</h2>
   <ul class="clean">
@@ -157,49 +150,8 @@
     </ul>
 </section>
 
-
-
-<section id="results">
-  <h2>Results</h2>
-  <p>We report the <strong>equal error rate (EER)</strong>, the standard metric in deepfake detection (lower is better, and 0.5 means guessing).
-  We also report how often real and AI clips are classified correctly.</p>
-
-  <div class="card">
-    <div class="chart-head">
-      <div>
-        <div class="chart-title">EER on unseen singers, clean vs. edited</div>
-        <div class="small muted">Mean over 5 singer folds, whiskers = ±1 std · lower is better · dashed line = chance (0.5)</div>
-      </div>
-      <div class="legend" id="legend"></div>
-    </div>
-    <div class="tabs toggle" id="headtabs" role="group" aria-label="Detection head" style="margin-bottom:12px"></div>
-    <div id="chart"></div>
-  </div>
-
-</section>
-
-<section id="findings-sec">
-  <h2>Findings</h2>
-  <ul class="clean" id="findings">
-    <li><b>Every edit hurts every model.</b> Across all three front ends and all ten edits, the EER rises from 0.07–0.13 on clean audio to 0.20–0.42.</li>
-    <li><b>Best on clean ≠ most robust.</b> WavLM-Large has the lowest clean EER (0.067 ± 0.023). Trained on clean audio, after any pitch shift, tempo change or reverb it labels about 98–99% of real clips as AI, consistently across the five folds (std ≤ 0.02).</li>
-    <li><b>The failure direction depends on the front end.</b> WavLM fails with false alarms on real singers. MERT fails the other way: under pitch shift, tempo change and reverb, AI clips pass as real (AI correct falls from 0.87 to 0.23 at +6 semitones). Noise causes false alarms for all three models.</li>
-    <li><b>The detectors react to processing traces, not to the change.</b> Shifting the pitch up and back down leaves the pitch unchanged, yet hurts as much or more (WavLM: EER 0.350 for +2 st, 0.408 for +2 st and back; tempo ×1.2: 0.345, and back: 0.425).</li>
-    <li><b>A stronger classifier does not fix it; better training data does.</b> An attentive pooling head trained on clean audio changes almost nothing (WavLM still labels over 99% of edited real clips as AI). Training the simple classifier with a few edited clips roughly halves WavLM's EER under small pitch shifts and tempo changes (+1 st: 0.343 → 0.168, ×1.2: 0.345 → 0.160), and brings real-clip accuracy from 1% back to 79%. The cost on clean audio is small (0.067 → 0.086).</li>
-    <li><b>Augmentation transfers between edit types, except noise.</b> Without any pitch edit in training, WavLM's EER at +1 st still drops to 0.177. Pitch, tempo and reverb edits help each other; noise is not helped by the other edit types.</li>
-    <li><b>After augmentation, WavLM and MERT are close.</b> WavLM is best on clean audio, noise and reverb, and MERT on pitch and tempo changes.</li>
-    <li><b>Shallow-to-middle layers work best.</b> The layers chosen are 1–2 of 12 (wav2vec2), 4–5 of 12 (MERT) and 6–10 of 24 (WavLM), in line with [6], where middle layers beat the last layer.</li>
-  </ul>
-</section>
-
-<section id="more">
-  <h2>More details</h2>
-  <p class="muted small">Click a heading to open it.</p>
-<details id="data">
-  <summary>Data</summary>
-  <div class="det-body">
-
-  
+<section id="data">
+  <h2>Data</h2>
   <p>We use the Mandarin part of <strong>CtrSVDD</strong> [3], the dataset of the controlled track of the SVDD 2024
   challenge [4]. Real vocals come from M4Singer and Opencpop. AI vocals are re-synthesised from the
   same songs with several singing-voice synthesis and conversion systems.</p>
@@ -210,15 +162,10 @@
   </div>
   <p class="muted small">We use a balanced subset: 100 real + 100 AI clips per singer (2,200 clips in total),
   with the AI clips spread evenly over the generation methods.</p>
+</section>
 
-  </div>
-</details>
-
-<details id="method">
-  <summary>Method</summary>
-  <div class="det-body">
-
-  
+<section id="method">
+  <h2>Method</h2>
   <p>We follow the self-supervised front-end approach of Wang &amp; Yamagishi [5]. A pretrained model describes
   the audio, and a simple classifier decides real or AI. <strong>Only the classifier is trained</strong>,
   and the pretrained model stays frozen.</p>
@@ -239,15 +186,10 @@
     <li><b>WavLM-Large</b>: a large speech model of the kind used by top SVDD 2024 systems [4].</li>
     <li><b>MERT-95M</b>: a model pretrained on music, to test whether music knowledge helps.</li>
   </ul>
+</section>
 
-  </div>
-</details>
-
-<details id="setup">
-  <summary>Experimental design</summary>
-  <div class="det-body">
-
-  
+<section id="setup">
+  <h2>Experimental design</h2>
   <p>Each comparison changes <strong>one thing at a time</strong> and keeps everything else fixed.</p>
   <div class="table-wrap"><table>
     <thead><tr><th>Experiment</th><th style="text-align:left">Control</th><th style="text-align:left">Treatment</th><th style="text-align:left">Held fixed</th></tr></thead>
@@ -261,62 +203,67 @@
   <ul class="clean">
     <li><b>Unseen singers, rotated:</b> the 10 M4Singer singers are split into 5 folds of 2. Each fold is tested once while the other 9 singers train the classifier, and we report mean ± std over the 5 folds. The layer and the decision threshold are chosen on the training singers only.</li>
     <li><b>Paired comparison:</b> the same test clips are used for every edit, so a drop can only come from the edit.</li>
-    <li><b>Different edits in training and testing</b> for the augmentation experiment (e.g. train with ±1 semitone, test with +2 to +6).</li>
+    <li><b>Different edits in training and testing</b> for the augmentation experiment (training: pitch −1 and −3 st, tempo ×0.9 and ×1.1, noise 30 dB, reverb 0.3 s; testing: the edits below).</li>
   </ul>
   <h3>Edits</h3>
   <p class="small muted">Pitch shift +1, +2, +4, +6 semitones · tempo ×0.8, ×1.2 · white noise at 20 and 10 dB SNR ·
   synthetic room reverb with RT60 0.5 s and 1.0 s.</p>
+</section>
 
+<section id="results">
+  <h2>Results</h2>
+  <p>We report the <strong>equal error rate (EER)</strong>, the standard metric in deepfake detection (lower is better, and 0.5 means guessing).
+  We also report how often real and AI clips are classified correctly.</p>
+
+  <div class="card">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">EER on unseen singers, clean vs. edited</div>
+        <div class="small muted">Mean over 5 singer folds, whiskers = ±1 std · lower is better · dashed line = chance (0.5)</div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="tabs toggle" id="headtabs" role="group" aria-label="Detection head" style="margin-bottom:12px"></div>
+    <div id="chart"></div>
   </div>
-</details>
 
-<details id="full">
-  <summary>Full numbers per model</summary>
-  <div class="det-body">
-  
+  <h3>Full numbers</h3>
   <div class="tabs toggle" id="tabs" role="group" aria-label="Model"></div>
   <div class="table-wrap"><table id="table"></table></div>
 
-
-  </div>
-</details>
-
-<details id="control">
-  <summary>Control experiment: edit, then undo it</summary>
-  <div class="det-body">
-  
+  <h3>Control: edit, then undo it</h3>
   <p>To separate the musical change from the processing, we shift the pitch up and back down again (or speed up
   and slow down again). The result has the original pitch and tempo, but carries the processing traces twice.</p>
   <div class="table-wrap"><table id="rt-table"></table></div>
   <p class="small muted">EER, mean ± std over 5 singer folds. Undoing the edit does not help: the round trip is as harmful as the edit itself, or more.</p>
 
-
-  </div>
-</details>
-
-<details id="augmentation">
-  <summary>Training with edits (augmentation)</summary>
-  <div class="det-body">
-  
+  <h3>Training with edits (augmentation)</h3>
   <p>We add the training singers' clips again with edits that are <em>never used in testing</em>
   (pitch −1 and −3 st, tempo ×0.9 and ×1.1, noise 30 dB, reverb 0.3 s). The last column trains without any edit
   of the tested kind, e.g. for pitch shift only tempo, noise and reverb edits are added.</p>
   <div class="tabs toggle" id="aug-tabs" role="group" aria-label="Model"></div>
   <div class="table-wrap"><table id="aug-table"></table></div>
 
-
-  </div>
-</details>
-
-<details id="demo">
-  <summary>Listen: does editing fool the detector?</summary>
-  <div class="det-body">
-
+  <h3>Findings</h3>
+  <ul class="clean" id="findings">
+    <li><b>Every edit hurts every model.</b> Across all three front ends and all ten edits, the EER rises from 0.07–0.13 on clean audio to 0.20–0.42.</li>
+    <li><b>Best on clean ≠ most robust.</b> WavLM-Large has the lowest clean EER (0.067 ± 0.023). Trained on clean audio, after any pitch shift, tempo change or reverb it labels about 98–99% of real clips as AI, consistently across the five folds (std ≤ 0.02).</li>
+    <li><b>The failure direction depends on the front end.</b> WavLM fails with false alarms on real singers. MERT fails the other way: under pitch shift, tempo change and reverb, AI clips pass as real (AI correct falls from 0.87 to 0.23 at +6 semitones). Noise causes false alarms for all three models.</li>
+    <li><b>The detectors react to processing traces, not to the change.</b> Shifting the pitch up and back down leaves the pitch unchanged, yet hurts as much or more (WavLM: EER 0.350 for +2 st, 0.408 for +2 st and back; tempo ×1.2: 0.345, and back: 0.425).</li>
+    <li><b>A stronger classifier does not fix it; better training data does.</b> An attentive pooling head trained on clean audio changes almost nothing (WavLM still labels over 99% of edited real clips as AI). Training the simple classifier with a few edited clips roughly halves WavLM's EER under small pitch shifts and tempo changes (+1 st: 0.343 → 0.168, ×1.2: 0.345 → 0.160), and brings real-clip accuracy from 1% back to 79%. The cost on clean audio is small (0.067 → 0.086).</li>
+    <li><b>Augmentation transfers between edit types, except noise.</b> Without any pitch edit in training, WavLM's EER at +1 st still drops to 0.177. Pitch, tempo and reverb edits help each other; noise is not helped by the other edit types.</li>
+    <li><b>After augmentation, WavLM and MERT are close.</b> WavLM is best on clean audio, noise and reverb, and MERT on pitch and tempo changes.</li>
+    <li><b>Shallow-to-middle layers work best.</b> The layers chosen are 1–2 of 12 (wav2vec2), 4–5 of 12 (MERT) and 6–10 of 24 (WavLM), in line with [6], where middle layers beat the last layer.</li>
+  </ul>
   
+</section>
+
+<section id="demo">
+  <h2>Listen: does editing fool the detector?</h2>
   <p>One real and one AI-sung clip from singers the detectors never saw in training, played back with different
   edits. Each version is scored by two detectors on the same front end: one trained on clean audio only, and one
   trained with a few edited clips (none of the edits below). A score above the threshold means "AI".</p>
-  <div class="card" style="border:1px solid var(--border); padding:14px 18px;">
+  <div style="border:1px solid var(--border); padding:14px 18px; margin:14px 0;">
     <h3 style="margin-top:0">What is the black line on each bar?</h3>
     <p>The detector gives every clip a score between 0 and 1: the higher the score, the more it believes the voice is AI.
     The black line is the <strong>decision threshold</strong>: a score to the right of the line means "AI", to the left means "real".</p>
@@ -331,15 +278,10 @@
   <div class="card" id="demo-box">
     <p class="note" style="margin:0">Audio examples will be added here.</p>
   </div>
+</section>
 
-  </div>
-</details>
-
-<details id="limitations">
-  <summary>Limitations</summary>
-  <div class="det-body">
-
-  
+<section id="limitations">
+  <h2>Limitations</h2>
   <ul class="clean">
     <li>The detector is deliberately simple (frozen front end + linear classifier), not a state-of-the-art system.</li>
     <li>Edits are simulated in code (librosa's phase-vocoder pitch shift and time stretch, synthetic reverb). Higher-quality production tools may leave fewer processing traces, so the size of the effect may differ.</li>
@@ -347,15 +289,10 @@
     <li>CtrSVDD contains isolated vocals. Real songs have accompaniment, which is future work (e.g. WildSVDD [4]).</li>
     <li>Only a few Mandarin singers are available, so results can vary between test singers.</li>
   </ul>
+</section>
 
-  </div>
-</details>
-
-<details id="references">
-  <summary>References</summary>
-  <div class="det-body">
-
-  
+<section id="references">
+  <h2>References</h2>
   <ol class="refs">
     <li>M. Frohmann et al., "AI-Generated Song Detection via Lyrics Transcripts," <i>ISMIR</i>, 2025.</li>
     <li>Y. Zang et al., "SingFake: Singing Voice Deepfake Detection," <i>ICASSP</i>, 2024.</li>
@@ -365,15 +302,10 @@
     <li>B. Hurt and Y. Yang, "Which Layer to Trust? Layer Selection in Frozen Speech Encoders for Singing-Voice Deepfake Detection under Signal Corruption," arXiv:2611.29871, 2026.</li>
     <li>D. Afchar, G. Meseguer-Brocal and R. Hennequin, "Detecting Music Deepfakes is Easy but Actually Hard," arXiv:2405.04181, 2024.</li>
   </ol>
+</section>
 
-  </div>
-</details>
-
-<details id="reproduce">
-  <summary>Reproduce</summary>
-  <div class="det-body">
-
-  
+<section id="reproduce">
+  <h2>Reproduce</h2>
   <p>Download <code>dev.txt</code>, <code>dev_set.zip</code>, <code>train.txt</code> and <code>train_set.zip</code> from
   <a href="https://zenodo.org/records/10467648">Zenodo</a> into <code>data/</code>, then:</p>
 <pre><code>pip install -r requirements.txt
@@ -385,28 +317,7 @@ python aug.py --model microsoft/wavlm-large          # augmentation (after rotat
 python rotate.py --model microsoft/wavlm-large --suffix _roundtrip \
     --edits clean,pitch:2,pitchrt:2,tempo:1.2,temport:1.2   # round-trip control
 python make_site_data.py                             # update this page</code></pre>
-
-  </div>
-</details>
-
 </section>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 </main>
 
@@ -417,14 +328,6 @@ python make_site_data.py                             # update this page</code></
 
 <div class="tip" id="tip" role="tooltip"></div>
 
-<script>
-  function openHash() {
-    const el = location.hash && document.querySelector(location.hash);
-    const d = el && (el.tagName === "DETAILS" ? el : el.closest("details"));
-    if (d) { d.open = true; el.scrollIntoView(); }
-  }
-  addEventListener("hashchange", openHash); addEventListener("load", openHash);
-</script>
 <script src="data/results.js"></script>
 <script src="data/demo.js" onerror="void 0"></script>
 <script>
