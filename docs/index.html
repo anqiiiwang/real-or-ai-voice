@@ -112,6 +112,9 @@
   #augchart svg { display: block; width: 100%; height: auto; overflow: visible; }
   #augchart text { fill: var(--ink-2); font-size: 13px; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
   #augchart .ylab { fill: var(--ink); font-size: 14px; }
+  details.more { margin: 26px 0 8px; }
+  details.more > summary { cursor: pointer; font-weight: 600; font-size: 18px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: #f6f7f9; }
+  details.more[open] > summary { margin-bottom: 20px; }
   .finds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 14px 0 8px; }
   .find { border-left: 3px solid var(--accent, #1f4e9c); background: #f6f7f9; padding: 12px 16px; border-radius: 0 8px 8px 0; }
   .find b { display: block; margin-bottom: 4px; }
@@ -241,6 +244,18 @@
     <div class="kpi"><div class="num">½</div><div class="lbl">training with edited clips roughly halves WavLM's error under pitch and tempo changes</div></div>
   </div>
 
+  <h3>Findings</h3>
+  <div class="finds" id="findings">
+    <div class="find"><b>Every edit hurts.</b><span>On all three models, EER jumps from 0.07–0.13 (clean) to 0.20–0.42.</span></div>
+    <div class="find"><b>Best on clean ≠ most robust.</b><span>WavLM wins on clean audio, but calls ~99% of edited real singers AI.</span></div>
+    <div class="find"><b>Models fail in different ways.</b><span>WavLM flags real singers as AI; MERT lets AI voices pass as real.</span></div>
+    <div class="find"><b>It's the processing, not the change.</b><span>Pitch up and back down sounds the same, yet hurts even more (0.35 → 0.41).</span></div>
+    <div class="find"><b>Better data beats a fancier classifier.</b><span>An attention head doesn't help. Training with edits halves WavLM's error (0.34 → 0.17), at a small clean cost.</span></div>
+    <div class="find"><b>Middle layers work best.</b><span>Shallow-to-middle layers beat the last one, as in [6].</span></div>
+  </div>
+
+  <details class="more" id="more-results">
+    <summary>Show all charts and full numbers</summary>
   <div class="card">
     <div class="chart-head">
       <div>
@@ -281,16 +296,7 @@
   of the tested kind, e.g. for pitch shift only tempo, noise and reverb edits are added.</p>
   <div class="tabs toggle" id="aug-tabs" role="group" aria-label="Model"></div>
   <div class="table-wrap"><table id="aug-table"></table></div>
-
-  <h3>Findings</h3>
-  <div class="finds" id="findings">
-    <div class="find"><b>Every edit hurts.</b><span>On all three models, EER jumps from 0.07–0.13 (clean) to 0.20–0.42.</span></div>
-    <div class="find"><b>Best on clean ≠ most robust.</b><span>WavLM wins on clean audio, but calls ~99% of edited real singers AI.</span></div>
-    <div class="find"><b>Models fail in different ways.</b><span>WavLM flags real singers as AI; MERT lets AI voices pass as real.</span></div>
-    <div class="find"><b>It's the processing, not the change.</b><span>Pitch up and back down sounds the same, yet hurts even more (0.35 → 0.41).</span></div>
-    <div class="find"><b>Better data beats a fancier classifier.</b><span>An attention head doesn't help. Training with edits halves WavLM's error (0.34 → 0.17), at a small clean cost.</span></div>
-    <div class="find"><b>Middle layers work best.</b><span>Shallow-to-middle layers beat the last one, as in [6].</span></div>
-  </div>
+  </details>
   
 </section>
 
