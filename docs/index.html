@@ -213,20 +213,20 @@
 
 <section id="setup">
   <h2>Experimental design</h2>
-  <p>Each comparison changes <strong>one thing at a time</strong> and keeps everything else fixed.</p>
+  <p>We run three experiments. In every comparison, only <strong>one thing changes</strong> and everything else stays the same.</p>
   <div class="table-wrap"><table>
-    <thead><tr><th>Experiment</th><th style="text-align:left">Control</th><th style="text-align:left">Treatment</th><th style="text-align:left">Held fixed</th></tr></thead>
+    <thead><tr><th>Experiment</th><th style="text-align:left">What we compare</th><th style="text-align:left">Question it answers</th></tr></thead>
     <tbody>
-      <tr><td>A. Effect of edits</td><td style="text-align:left">clean test clips</td><td style="text-align:left">same clips, edited</td><td style="text-align:left">model, training data, test clips</td></tr>
-      <tr><td>B. Effect of front end</td><td style="text-align:left">wav2vec2-base</td><td style="text-align:left">WavLM-Large, MERT</td><td style="text-align:left">split, clips, classifier, edits</td></tr>
-      <tr><td>C. Augmentation</td><td style="text-align:left">train on clean</td><td style="text-align:left">train with edits</td><td style="text-align:left">model, test set</td></tr>
+      <tr><td>1. Robustness test</td><td style="text-align:left">Each of the three models on clean clips and on the same clips after each edit</td><td style="text-align:left">How much do edits hurt? Which model holds up best? (RQ1–3)</td></tr>
+      <tr><td>2. Edit, then undo it</td><td style="text-align:left">Pitch +2 st vs. +2 st and back down; tempo ×1.2 vs. ×1.2 and back</td><td style="text-align:left">Is it the change in the voice, or the processing? (RQ2)</td></tr>
+      <tr><td>3. Training with edits (augmentation)</td><td style="text-align:left">Classifier trained on clean clips vs. trained with extra edited clips</td><td style="text-align:left">Can we fix it? (RQ4)</td></tr>
     </tbody>
   </table></div>
   <h3>Making the test fair</h3>
   <ul class="clean">
     <li><b>Unseen singers, rotated:</b> the 10 M4Singer singers are split into 5 folds of 2. Each fold is tested once while the other 9 singers train the classifier, and we report mean ± std over the 5 folds. The layer and the decision threshold are chosen on the training singers only.</li>
     <li><b>Paired comparison:</b> the same test clips are used for every edit, so a drop can only come from the edit.</li>
-    <li><b>Different edits in training and testing</b> for the augmentation experiment (training: pitch −1 and −3 st, tempo ×0.9 and ×1.1, noise 30 dB, reverb 0.3 s; testing: the edits below).</li>
+    <li><b>Different edits in training and testing</b> for experiment 3, training with edits (training: pitch −1 and −3 st, tempo ×0.9 and ×1.1, noise 30 dB, reverb 0.3 s; testing: the edits below).</li>
   </ul>
   <h3>Edits</h3>
   <p class="small muted">Pitch shift +1, +2, +4, +6 semitones · tempo ×0.8, ×1.2 · white noise at 20 and 10 dB SNR ·
