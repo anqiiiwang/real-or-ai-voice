@@ -296,16 +296,16 @@
   <p>One real and one AI-sung clip from singers the detectors never saw in training, played back with different
   edits. Each version is scored by two detectors on the same front end: one trained on clean audio only, and one
   trained with a few edited clips (none of the edits below). A score above the threshold means "AI".</p>
-  <div style="border:1px solid var(--border); padding:14px 18px; margin:14px 0;">
-    <h3 style="margin-top:0">What is the black line on each bar?</h3>
-    <p>The detector gives every clip a score between 0 and 1: the higher the score, the more it believes the voice is AI.
-    The black line is the <strong>decision threshold</strong>: a score to the right of the line means "AI", to the left means "real".</p>
+  <p>Each bar is the detector's score from 0 to 1 (higher = more sure it's AI). The <strong>black line</strong> is the
+  decision threshold: right of the line means "AI", left means "real".</p>
+  <details style="border:1px solid var(--border); padding:10px 18px; margin:14px 0;">
+    <summary style="cursor:pointer; font-weight:600">Why isn't the line at 0.5? (click to expand)</summary>
     <p>The threshold is not fixed at 0.5. It is computed from the <em>training</em> singers only: we try every possible threshold and
     pick the one where real singers wrongly called AI (false alarms) and AI voices wrongly called real (misses) are equally frequent.
     This is the equal-error-rate (EER) point. The test singers are never used to choose it.</p>
     <p>A fixed 0.5 does not work well: on singers the detector has never heard, its scores shift as a whole. The two detectors are trained
     on different data, so each gets its own threshold. Compare each score with its own line, not with the other detector.</p>
-  </div>
+  </details>
   <p class="small muted">Each clip is 4 seconds long: the detectors always judge 4-second windows (the SVDD 2024 challenge setup),
   so you hear exactly what the detector hears.</p>
   <div class="card" id="demo-box">
