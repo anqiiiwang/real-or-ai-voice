@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", function () {
     #game .g-truth { font-size: 19px; font-weight: 700; }
     #game .g-truth.ok::after { content: "  ✓ you got it"; color: #1f7a3a; font-size: 15px; }
     #game .g-truth.bad::after { content: "  ✗ wrong"; color: #b3261e; font-size: 15px; }
-    #game .g-truth.idk::after { content: "  🤷 you weren't sure"; color: #555; font-size: 15px; }
+    #game .g-truth.idk::after { content: "  🤷‍♀️ you weren't sure"; color: #555; font-size: 15px; }
     #game .g-pick-idk { justify-content: center; margin-top: 8px; }
     #game .g-pick-idk button.g-idk { flex: 0 1 50%; border: 2px dashed #888; color: #444; font-weight: 400; }
     #game .g-pick-idk button.g-idk.on { background: #555; border-style: solid; color: #fff; }
@@ -105,7 +105,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <button data-ai="1" class="${v === true ? "on" : ""}" ${done ? "disabled" : ""}>AI</button>
         </div>
         <div class="g-pick g-pick-idk">
-          <button data-ai="idk" class="g-idk ${idk ? "on" : ""}" ${done ? "disabled" : ""}>No idea 🤷</button>
+          <button data-ai="idk" class="g-idk ${idk ? "on" : ""}" ${done ? "disabled" : ""}>No idea 🤷‍♀️</button>
         </div>${ans}</div>
       <div class="g-actions">${done
         ? `<button class="g-check" id="g-next">${i === clips.length - 1 ? "See score" : "Next →"}</button>` : ""}</div>`;
@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const n = clips.length, ok = f => clips.filter(f).length;
     const you = ok((c, k) => votes[k] === c.ai), frac = n ? you / n : 0;
     const lines = frac === 1 ? [
-        "Perfect score! 🏆 You beat the machine. Humanity is safe… for now.",
+        "Perfect score! 🏆 You beat AI. Humanity is safe… for now.",
         "All correct! 🏆 Maybe we should hire you instead of training a detector."]
       : frac >= 0.75 ? [
         "Not bad at all! 💪 Humanity lives to fight another day.",
