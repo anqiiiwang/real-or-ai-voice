@@ -217,9 +217,9 @@
   <div class="table-wrap"><table>
     <thead><tr><th>Experiment</th><th style="text-align:left">What we compare</th><th style="text-align:left">Question it answers</th></tr></thead>
     <tbody>
-      <tr><td>1. Robustness test</td><td style="text-align:left">Each of the three models on clean clips and on the same clips after each edit</td><td style="text-align:left">How much do edits hurt? Which model holds up best? (RQ1–3)</td></tr>
+      <tr><td>1. Robustness test</td><td style="text-align:left">Each of the three models, <em>trained on clean clips</em>, <em>tested</em> on clean clips and on the same clips after each edit</td><td style="text-align:left">How much do edits hurt? Which model holds up best? (RQ1–3)</td></tr>
       <tr><td>2. Edit, then undo it</td><td style="text-align:left">Pitch +2 st vs. +2 st and back down; tempo ×1.2 vs. ×1.2 and back</td><td style="text-align:left">Is it the change in the voice, or the processing? (RQ2)</td></tr>
-      <tr><td>3. Training with edits (augmentation)</td><td style="text-align:left">Classifier trained on clean clips vs. trained with extra edited clips</td><td style="text-align:left">Can we fix it? (RQ4)</td></tr>
+      <tr><td>3. Training with edits (augmentation)</td><td style="text-align:left">Classifier <em>trained</em> on clean clips only vs. <em>trained</em> with extra edited clips (both tested on the same edited clips)</td><td style="text-align:left">Can we fix it? (RQ4)</td></tr>
     </tbody>
   </table></div>
   <h3>Making the test fair</h3>
