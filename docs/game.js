@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
     #game .g-check:disabled { opacity: .35; cursor: default; }
     #game .g-reset { font: inherit; font-size: 16px; background: none; border: 0; color: #1a4fa0; text-decoration: underline; cursor: pointer; margin-left: 12px; }
     #game .g-score td { font-size: 26px; font-weight: 700; text-align: center; } #game .g-score th { text-align: center; }
+    #game .g-verdict { font-size: 22px; font-weight: 700; text-align: center; margin: 4px 0 18px; line-height: 1.4; }
     #game { background: #f6f7fa; border: 1px solid #d9d9d9; border-radius: 16px; padding: 28px 34px 30px; margin-top: 22px; }
     #game .g-title { text-align: center; font-size: 40px; margin: 0 0 12px; }
     #game .g-intro { font-size: 20px; text-align: center; max-width: 720px; margin: 0 auto 10px; }
@@ -71,7 +72,7 @@ document.addEventListener("DOMContentLoaded", function () {
     <h2 class="g-title">Can you tell? A listening game</h2>
     <p class="g-intro">Think you can tell a real singer from an AI? Here are ${["", "one", "two", "three", "four"][clips.length]}
       short clips of Mandarin singing: some are real people, some are AI covers. Trust your ears, pick <b>Human</b> or <b>AI</b>,
-      and we'll reveal the answer, along with what our AI detector guessed. Let's see who wins: you or the machine!</p>
+      and we'll reveal the answer, along with what our AI detector guessed. Let's see who wins: you or the AI detector!</p>
     <p class="g-intro g-small">${songs.length ? "Two clips come with music, two are voice only." :
       "Two voice-only clips (the songs with music are only played in the live demo)."}</p>
     <div id="g-stage"></div>`;
@@ -115,9 +116,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function final() {
     const n = clips.length, ok = f => clips.filter(f).length;
-    stage.innerHTML = `<div class="table-wrap"><table class="g-score">
+    const you = ok((c, k) => votes[k] === c.ai), frac = n ? you / n : 0;
+    const lines = frac === 1 ? [
+        "Perfect score! 🏆 You beat the machine. Humanity is safe… for now.",
+        "All correct! 🏆 Maybe we should hire you instead of training a detector."]
+      : frac >= 0.75 ? [
+        "Not bad at all! 💪 Humanity lives to fight another day.",
+        "Pretty sharp ears! 💪 The AI singers are getting a little nervous."]
+      : frac > 0 ? [
+        "Humanity is losing this one. 😵‍💫 A few more years like this and we won't stand a chance.",
+        "The AI singers are winning. 🤖 Time to practise your \"I welcome our new robot overlords\" speech.",
+        "Your ears have been officially fooled. 🫠 Don't worry, so has everyone else."]
+      : [
+        "Zero. 🫠 Humanity, it was nice knowing you.",
+        "Not a single one. 🤖 The machines thank you for your cooperation."];
+    const verdict = lines[Math.floor(Math.random() * lines.length)];
+    stage.innerHTML = `<div class="g-verdict">${verdict}</div><div class="table-wrap"><table class="g-score">
       <thead><tr><th>You</th><th>Detector, trained on clean audio</th><th>Detector, trained with edits</th></tr></thead>
-      <tbody><tr><td>${ok((c, k) => votes[k] === c.ai)}/${n}${votes.filter(v => v === "idk").length
+      <tbody><tr><td>${you}/${n}${votes.filter(v => v === "idk").length
         ? `<div style="font-size:15px;font-weight:400;color:#555">${votes.filter(v => v === "idk").length} × not sure</div>` : ""}</td><td>${ok(c => (c.sn > c.tn) === c.ai)}/${n}</td>
       <td>${ok(c => (c.sa > c.ta) === c.ai)}/${n}</td></tr></tbody></table></div>
       ${songs.length ? `<p class="note">Songs with music are separated with Demucs before detection. Separation is itself a processing
